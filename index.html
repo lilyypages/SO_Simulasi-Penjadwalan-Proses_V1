@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulasi Proses Penjadwalan</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            font-size: 2.5rem;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from {
+                text-shadow: 2px 2px 4px rgba(0,0,0,0.3), 0 0 10px rgba(255,255,255,0.2);
+            }
+            to {
+                text-shadow: 2px 2px 4px rgba(0,0,0,0.3), 0 0 20px rgba(255,255,255,0.4);
+            }
+        }
+
+        .controls {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            align-items: end;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            font-weight: 600;
+            color: #4a5568;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input[type="number"], select {
+            padding: 12px 16px;
+            border: 2px solid transparent;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.8);
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+
+        input[type="number"]:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            transform: translateY(-2px);
+        }
+
+        button {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        button:hover::before {
+            left: 100%;
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        button:active {
+            transform: translateY(-1px);
+        }
+
+        .form-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        th {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 15px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid rgba(0,0,0,0.1);
+            background: white;
+            transition: background-color 0.3s ease;
+        }
+
+        tr:hover td {
+            background-color: rgba(102, 126, 234, 0.05);
+        }
+
+        td input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        td input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.1);
+            outline: none;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .error {
+            color: #e53e3e;
+            background: rgba(229, 62, 62, 0.1);
+            padding: 12px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border-left: 4px solid #e53e3e;
+        }
+
+        .output-section {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+        h2 {
+            color: #4a5568;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            position: relative;
+            padding-bottom: 10px;
+        }
+
+        h2::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 50px;
+            height: 3px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 2px;
+        }
+
+        .gantt-container {
+            margin: 20px 0;
+            overflow-x: auto;
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .gantt-chart {
+            display: flex;
+            align-items: center;
+            min-height: 60px;
+            margin-bottom: 10px;
+        }
+
+        .gantt-block {
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            border-radius: 8px;
+            margin-right: 4px;
+            position: relative;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            animation: slideIn 0.8s ease-out forwards;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: scaleX(0);
+                opacity: 0;
+            }
+            to {
+                transform: scaleX(1);
+                opacity: 1;
+            }
+        }
+
+        .gantt-time {
+            display: flex;
+            align-items: center;
+            margin-top: 10px;
+        }
+
+        .gantt-time span {
+            text-align: center;
+            font-size: 12px;
+            font-weight: bold;
+            color: #4a5568;
+            background: rgba(102, 126, 234, 0.1);
+            padding: 4px 8px;
+            border-radius: 4px;
+            margin-right: 4px;
+            width: 40px;
+        }
+
+        .process-colors {
+            margin: 20px 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .color-legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.8);
+            padding: 8px 15px;
+            border-radius: 20px;
+            transition: transform 0.3s ease;
+        }
+
+        .color-legend-item:hover {
+            transform: scale(1.05);
+        }
+
+        .color-legend {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        .result-summary {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+            padding: 25px;
+            border-radius: 15px;
+            margin-top: 20px;
+            border: 1px solid rgba(102, 126, 234, 0.2);
+        }
+
+        .result-summary p {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+
+        .result-summary strong {
+            color: #667eea;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .controls {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .gantt-container {
+                overflow-x: scroll;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Simulasi Penjadwalan Proses</h1>
+
+        <div class="controls">
+            <div class="control-group">
+                <label for="processCount">Jumlah Proses</label>
+                <input type="number" id="processCount" min="1" max="15" value="5">
+            </div>
+
+            <div class="control-group">
+                <label for="algorithm">Algoritma</label>
+                <select id="algorithm">
+                    <option value="RR">Round Robin</option>
+                    <option value="Priority">Priority Scheduling</option>
+                </select>
+            </div>
+
+            <div class="control-group" id="quantum-group">
+                <label for="quantum">Quantum Time</label>
+                <input type="number" id="quantum" min="1" value="3">
+            </div>
+
+            <div class="control-group">
+                <label for="mode">Pilihan Input</label>
+                <select id="mode">
+                    <option value="manual">Input Manual</option>
+                    <option value="random">Angka Acak</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <button type="button" id="generateBtn">✨ Buat Tabel</button>
+            </div>
+        </div>
+
+        <div class="form-container">
+            <div id="processForm">
+                <table id="processTable" class="hidden">
+                    <thead>
+                        <tr>
+                            <th>Process</th>
+                            <th>Arrival Time</th>
+                            <th>Burst Time</th>
+                            <th class="priority-col">Priority</th>
+                        </tr>
+                    </thead>
+                    <tbody id="processTableBody"></tbody>
+                </table>
+                <div class="error hidden" id="errorMsg"></div>
+                <button type="button" id="submitBtn" class="hidden">🎯 Run Simulation</button>
+            </div>
+        </div>
+
+        <div id="outputSection" class="output-section hidden">
+            <h2>📊 Gantt Chart</h2>
+            <div class="process-colors" id="processColors"></div>
+            <div class="gantt-container">
+                <div id="ganttChart" class="gantt-chart"></div>
+                <div id="ganttTime" class="gantt-time"></div>
+            </div>
+
+            <h2>📈 Simulation Results</h2>
+            <table id="resultTable">
+                <thead>
+                    <tr>
+                        <th>Process</th>
+                        <th>Arrival Time</th>
+                        <th>Burst Time</th>
+                        <th>Completion Time</th>
+                        <th>Waiting Time</th>
+                        <th>Turnaround Time</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+            
+            <div class="result-summary">
+                <div id="avgResult"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Enhanced process colors with gradients
+        const processColors = [
+            'linear-gradient(135deg, #FF6B6B, #FF8E53)',
+            'linear-gradient(135deg, #4ECDC4, #44A08D)',
+            'linear-gradient(135deg, #45B7D1, #96C93D)',
+            'linear-gradient(135deg, #96CEB4, #FFECD2)',
+            'linear-gradient(135deg, #FFEAA7, #DDA0DD)',
+            'linear-gradient(135deg, #DDA0DD, #98D8C8)',
+            'linear-gradient(135deg, #98D8C8, #F7DC6F)',
+            'linear-gradient(135deg, #F7DC6F, #BB8FCE)',
+            'linear-gradient(135deg, #BB8FCE, #85C1E9)',
+            'linear-gradient(135deg, #85C1E9, #F8C471)',
+            'linear-gradient(135deg, #F8C471, #82E0AA)',
+            'linear-gradient(135deg, #82E0AA, #F1948A)',
+            'linear-gradient(135deg, #F1948A, #85C1E9)',
+            'linear-gradient(135deg, #85C1E9, #D7BDE2)',
+            'linear-gradient(135deg, #D7BDE2, #FF6B6B)'
+        ];
+
+        // DOM Elements
+        const processCountInput = document.getElementById('processCount');
+        const algorithmSelect = document.getElementById('algorithm');
+        const quantumInput = document.getElementById('quantum');
+        const quantumGroup = document.getElementById('quantum-group');
+        const modeSelect = document.getElementById('mode');
+        const generateBtn = document.getElementById('generateBtn');
+        const table = document.getElementById('processTable');
+        const tbody = document.getElementById('processTableBody');
+        const errorMsg = document.getElementById('errorMsg');
+        const submitBtn = document.getElementById('submitBtn');
+        const outputSection = document.getElementById('outputSection');
+
+        // Toggle algorithm-specific inputs
+        function toggleInputs() {
+            const algo = algorithmSelect.value;
+            const showQuantum = algo === 'RR';
+            const showPriority = algo === 'Priority';
+
+            quantumGroup.style.display = showQuantum ? 'flex' : 'none';
+
+            const priorityCols = document.querySelectorAll('.priority-col');
+            priorityCols.forEach(col => {
+                col.style.display = showPriority ? 'table-cell' : 'none';
+            });
+
+            generateProcessTable();
+        }
+
+        // Generate process input table
+        function generateProcessTable() {
+            const count = parseInt(processCountInput.value) || 0;
+            const mode = modeSelect.value;
+            const showPriority = algorithmSelect.value === 'Priority';
+            
+            tbody.innerHTML = '';
+            errorMsg.classList.add('hidden');
+            errorMsg.textContent = '';
+            
+            if (count <= 0 || count > 15) {
+                table.classList.add('hidden');
+                submitBtn.classList.add('hidden');
+                outputSection.classList.add('hidden');
+                return;
+            }
+            
+            table.classList.remove('hidden');
+            submitBtn.classList.remove('hidden');
+
+            let lastArrival = 0;
+
+            for (let i = 1; i <= count; i++) {
+                let arrival, burst, priority;
+                
+                if (mode === 'random') {
+                    arrival = lastArrival + Math.floor(Math.random() * 3);
+                    lastArrival = arrival;
+                    burst = Math.floor(Math.random() * 9) + 2;
+                    priority = Math.floor(Math.random() * 5) + 1;
+                } else {
+                    arrival = i === 1 ? 0 : '';
+                    burst = '';
+                    priority = 1;
+                }
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><strong>P${i}</strong></td>
+                    <td><input type="number" name="arrival" ${mode === 'random' ? 'readonly' : ''} value="${arrival}" min="0" required></td>
+                    <td><input type="number" name="burst" ${mode === 'random' ? 'readonly' : ''} value="${burst}" min="1" max="20" required></td>
+                    <td class="priority-col" style="display:${showPriority ? 'table-cell' : 'none'}">
+                        <input type="number" name="priority" value="${priority}" ${mode === 'random' ? 'readonly' : ''} min="1" max="10">
+                    </td>
+                `;
+                tbody.appendChild(row);
+            }
+        }
+
+        // Round Robin Scheduling Algorithm
+        function roundRobinScheduling(processes, quantum) {
+            const n = processes.length;
+            const remainingTime = processes.map(p => p.burstTime);
+            const completionTime = new Array(n).fill(0);
+            const gantt = [];
+            
+            let currentTime = 0;
+            let completed = 0;
+            const queue = [];
+            const arrived = new Array(n).fill(false);
+            
+            // Add initially arrived processes
+            for (let i = 0; i < n; i++) {
+                if (processes[i].arrivalTime <= currentTime) {
+                    queue.push(i);
+                    arrived[i] = true;
+                }
+            }
+            
+            while (completed < n) {
+                if (queue.length === 0) {
+                    currentTime++;
+                    // Check for newly arrived processes
+                    for (let i = 0; i < n; i++) {
+                        if (!arrived[i] && processes[i].arrivalTime <= currentTime) {
+                            queue.push(i);
+                            arrived[i] = true;
+                        }
+                    }
+                    continue;
+                }
+                
+                const processIndex = queue.shift();
+                const executeTime = Math.min(quantum, remainingTime[processIndex]);
+                
+                gantt.push({
+                    process: processIndex,
+                    start: currentTime,
+                    end: currentTime + executeTime
+                });
+                
+                currentTime += executeTime;
+                remainingTime[processIndex] -= executeTime;
+                
+                // Check for newly arrived processes
+                for (let i = 0; i < n; i++) {
+                    if (!arrived[i] && processes[i].arrivalTime <= currentTime) {
+                        queue.push(i);
+                        arrived[i] = true;
+                    }
+                }
+                
+                if (remainingTime[processIndex] === 0) {
+                    completionTime[processIndex] = currentTime;
+                    completed++;
+                } else {
+                    queue.push(processIndex);
+                }
+            }
+            
+            return { completionTime, gantt };
+        }
+
+        // Priority Scheduling Algorithm
+        function priorityScheduling(processes) {
+            const n = processes.length;
+            const gantt = [];
+            const completionTime = new Array(n).fill(0);
+            const isCompleted = new Array(n).fill(false);
+            
+            let currentTime = 0;
+            let completed = 0;
+            
+            while (completed < n) {
+                let selectedProcess = -1;
+                let highestPriority = Infinity;
+                
+                // Find highest priority process that has arrived
+                for (let i = 0; i < n; i++) {
+                    if (!isCompleted[i] && processes[i].arrivalTime <= currentTime) {
+                        if (processes[i].priority < highestPriority) {
+                            highestPriority = processes[i].priority;
+                            selectedProcess = i;
+                        }
+                    }
+                }
+                
+                if (selectedProcess === -1) {
+                    currentTime++;
+                    continue;
+                }
+                
+                gantt.push({
+                    process: selectedProcess,
+                    start: currentTime,
+                    end: currentTime + processes[selectedProcess].burstTime
+                });
+                
+                currentTime += processes[selectedProcess].burstTime;
+                completionTime[selectedProcess] = currentTime;
+                isCompleted[selectedProcess] = true;
+                completed++;
+            }
+            
+            return { completionTime, gantt };
+        }
+
+        // Calculate waiting and turnaround times
+        function calculateTimes(processes, completionTime) {
+            return processes.map((process, index) => {
+                const turnaroundTime = completionTime[index] - process.arrivalTime;
+                const waitingTime = turnaroundTime - process.burstTime;
+                
+                return {
+                    ...process,
+                    completionTime: completionTime[index],
+                    turnaroundTime,
+                    waitingTime
+                };
+            });
+        }
+
+        // Draw Gantt chart
+        function drawGanttChart(gantt, processes) {
+            const ganttChart = document.getElementById('ganttChart');
+            const ganttTime = document.getElementById('ganttTime');
+            const processColorsDiv = document.getElementById('processColors');
+            
+            ganttChart.innerHTML = '';
+            ganttTime.innerHTML = '';
+            processColorsDiv.innerHTML = '';
+            
+            // Create color legend
+            processes.forEach((process, index) => {
+                const legendItem = document.createElement('div');
+                legendItem.className = 'color-legend-item';
+                legendItem.innerHTML = `
+                    <div class="color-legend" style="background: ${processColors[index]}"></div>
+                    <strong>P${index + 1}</strong>
+                `;
+                processColorsDiv.appendChild(legendItem);
+            });
+            
+            let timeLabels = [];
+            
+            // Create Gantt blocks
+            gantt.forEach((block) => {
+                const blockDiv = document.createElement('div');
+                blockDiv.className = 'gantt-block';
+                blockDiv.style.background = processColors[block.process];
+                blockDiv.style.width = `${(block.end - block.start) * 40}px`;
+                blockDiv.textContent = `P${block.process + 1}`;
+                ganttChart.appendChild(blockDiv);
+                
+                timeLabels.push(block.start);
+            });
+            
+            if (gantt.length > 0) {
+                timeLabels.push(gantt[gantt.length - 1].end);
+            }
+            
+            // Create time labels
+            timeLabels.forEach((time) => {
+                const timeSpan = document.createElement('span');
+                timeSpan.textContent = time;
+                ganttTime.appendChild(timeSpan);
+            });
+        }
+
+        // Display results in table format
+        function displayResults(results) {
+            const resultTableBody = document.querySelector('#resultTable tbody');
+            const avgResult = document.getElementById('avgResult');
+            
+            resultTableBody.innerHTML = '';
+            
+            let totalWT = 0;
+            let totalTAT = 0;
+            
+            results.forEach((result, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><strong>P${index + 1}</strong></td>
+                    <td>${result.arrivalTime}</td>
+                    <td>${result.burstTime}</td>
+                    <td>${result.completionTime}</td>
+                    <td>${result.waitingTime}</td>
+                    <td>${result.turnaroundTime}</td>
+                `;
+                resultTableBody.appendChild(row);
+                
+                totalWT += result.waitingTime;
+                totalTAT += result.turnaroundTime;
+            });
+            
+            const avgWT = (totalWT / results.length).toFixed(2);
+            const avgTAT = (totalTAT / results.length).toFixed(2);
+            
+            avgResult.innerHTML = `
+                <p><strong>Average Waiting Time:</strong> ${avgWT} units</p>
+                <p><strong>Average Turnaround Time:</strong> ${avgTAT} units</p>
+            `;
+        }
+
+        // Validate input data
+        function validateInput() {
+            const rows = tbody.querySelectorAll('tr');
+            const processes = [];
+            let isValid = true;
+            let errorText = '';
+            
+            rows.forEach((row, index) => {
+                const arrivalInput = row.querySelector('input[name="arrival"]');
+                const burstInput = row.querySelector('input[name="burst"]');
+                const priorityInput = row.querySelector('input[name="priority"]');
+                
+                const arrival = parseInt(arrivalInput.value);
+                const burst = parseInt(burstInput.value);
+                const priority = priorityInput ? parseInt(priorityInput.value) : 1;
+                
+                if (isNaN(arrival) || arrival < 0) {
+                    isValid = false;
+                    errorText = 'Arrival times must be non-negative numbers';
+                } else if (isNaN(burst) || burst < 1 || burst > 20) {
+                    isValid = false;
+                    errorText = 'Burst times must be between 1 and 20';
+                } else if (priorityInput && (isNaN(priority) || priority < 1 || priority > 10)) {
+                    isValid = false;
+                    errorText = 'Priorities must be between 1 and 10';
+                }
+                
+                if (isValid) {
+                    processes.push({
+                        id: index + 1,
+                        arrivalTime: arrival,
+                        burstTime: burst,
+                        priority: priority
+                    });
+                }
+            });
+            
+            if (!isValid) {
+                showError(errorText);
+                return null;
+            }
+            
+            if (algorithmSelect.value === 'RR') {
+                const quantum = parseInt(quantumInput.value);
+                if (isNaN(quantum) || quantum < 1) {
+                    showError('Please enter a valid quantum time (minimum 1)');
+                    return null;
+                }
+            }
+            
+            return processes;
+        }
+
+        // Show error message
+        function showError(message) {
+            errorMsg.textContent = message;
+            errorMsg.classList.remove('hidden');
+        }
+
+        // Hide error message
+        function hideError() {
+            errorMsg.classList.add('hidden');
+            errorMsg.textContent = '';
+        }
+
+        // Main simulation function
+        function simulate() {
+            const processes = validateInput();
+            if (!processes) {
+                return;
+            }
+            
+            hideError();
+            
+            const algorithm = algorithmSelect.value;
+            let result;
+            
+            try {
+                switch (algorithm) {
+                    case 'RR':
+                        const quantum = parseInt(quantumInput.value);
+                        result = roundRobinScheduling(processes, quantum);
+                        break;
+                    case 'Priority':
+                        result = priorityScheduling(processes);
+                        break;
+                    default:
+                        throw new Error('Invalid algorithm selected');
+                }
+                
+                const processResults = calculateTimes(processes, result.completionTime);
+                
+                // Show output section
+                outputSection.classList.remove('hidden');
+                
+                // Draw results
+                drawGanttChart(result.gantt, processes);
+                displayResults(processResults);
+                
+                // Scroll to results
+                outputSection.scrollIntoView({ behavior: 'smooth' });
+                
+            } catch (error) {
+                showError('An error occurred during simulation: ' + error.message);
+            }
+        }
+
+        // Event listeners
+        generateBtn.addEventListener('click', generateProcessTable);
+        submitBtn.addEventListener('click', simulate);
+        processCountInput.addEventListener('input', generateProcessTable);
+        algorithmSelect.addEventListener('change', toggleInputs);
+        modeSelect.addEventListener('change', generateProcessTable);
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            toggleInputs();
+            generateProcessTable();
+        });
+    </script>
+</body>
+</html>
